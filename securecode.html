@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Coding Review Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 3px solid #e9ecef;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 20px 30px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 1em;
+            font-weight: 600;
+            color: #495057;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: rgba(102,126,234,0.1);
+        }
+
+        .tab.active {
+            background: white;
+            color: #11998e;
+            border-bottom: 3px solid #11998e;
+        }
+
+        .content {
+            padding: 40px;
+            display: none;
+        }
+
+        .content.active {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 2em;
+            color: #11998e;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #11998e;
+        }
+
+        .vulnerability-card {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .vuln-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .vuln-title {
+            font-size: 1.4em;
+            color: #212529;
+        }
+
+        .severity {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.85em;
+        }
+
+        .severity-critical {
+            background: #dc3545;
+            color: white;
+        }
+
+        .severity-high {
+            background: #fd7e14;
+            color: white;
+        }
+
+        .severity-medium {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .code-block {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .code-vulnerable {
+            border-left: 5px solid #dc3545;
+        }
+
+        .code-secure {
+            border-left: 5px solid #28a745;
+        }
+
+        .code-label {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .label-vulnerable {
+            background: #dc3545;
+            color: white;
+        }
+
+        .label-secure {
+            background: #28a745;
+            color: white;
+        }
+
+        .recommendation {
+            background: #d4edda;
+            border-left: 5px solid #28a745;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .recommendation h4 {
+            color: #155724;
+            margin-bottom: 10px;
+        }
+
+        .recommendation ul {
+            margin-left: 20px;
+            color: #155724;
+        }
+
+        .recommendation li {
+            margin: 8px 0;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: 700;
+        }
+
+        .tool-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        .tool-card h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin: 8px 0;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+        }
+
+        .checklist-item input {
+            width: 20px;
+            height: 20px;
+            margin-right: 15px;
+        }
+
+        .demo-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1em;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .demo-button {
+            background: #11998e;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+
+        .demo-button:hover {
+            background: #0d7a6f;
+        }
+
+        .demo-result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .demo-result.show {
+            display: block;
+        }
+
+        .result-vulnerable {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        .result-secure {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Secure Coding Review Tool</h1>
+            <p>Identify vulnerabilities and learn best practices</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('overview', this)">Overview</button>
+            <button class="tab" onclick="showTab('vulnerabilities', this)">Vulnerabilities</button>
+            <button class="tab" onclick="showTab('python', this)">Python Examples</button>
+            <button class="tab" onclick="showTab('javascript', this)">JavaScript Examples</button>
+            <button class="tab" onclick="showTab('tools', this)">Tools</button>
+            <button class="tab" onclick="showTab('checklist', this)">Checklist</button>
+            <button class="tab" onclick="showTab('demo', this)">Interactive Demo</button>
+        </div>
+
+        <!-- OVERVIEW -->
+        <div id="overview" class="content active">
+            <h2 class="section-title">Secure Coding Overview</h2>
+            
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-number">10+</div>
+                    <div class="stat-label">Vulnerabilities</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">5</div>
+                    <div class="stat-label">Languages</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">25+</div>
+                    <div class="stat-label">Best Practices</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">100%</div>
+                    <div class="stat-label">Practical</div>
+                </div>
+            </div>
+
+            <div class="vulnerability-card">
+                <h3>What is Secure Coding Review?</h3>
+                <p style="margin-top: 10px; line-height: 1.6;">
+                    A secure coding review is a systematic examination of source code to identify security vulnerabilities, coding errors, and deviations from security best practices. It helps prevent security breaches before they reach production.
+                </p>
+            </div>
+
+            <div class="vulnerability-card">
+                <h3>Review Process</h3>
+                <ol style="margin-left: 25px; margin-top: 15px; line-height: 1.8;">
+                    <li><strong>Preparation:</strong> Gather code and define scope</li>
+                    <li><strong>Automated Analysis:</strong> Run static analysis tools</li>
+                    <li><strong>Manual Review:</strong> Expert examination of logic</li>
+                    <li><strong>Documentation:</strong> Record findings with severity</li>
+                    <li><strong>Remediation:</strong> Fix and verify corrections</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- VULNERABILITIES -->
+        <div id="vulnerabilities" class="content">
+            <h2 class="section-title">Common Vulnerabilities</h2>
+
+            <div class="vulnerability-card">
+                <div class="vuln-header">
+                    <h3 class="vuln-title">1. SQL Injection</h3>
+                    <span class="severity severity-critical">CRITICAL</span>
+                </div>
+                <p><strong>Description:</strong> Attackers inject malicious SQL code into queries.</p>
+                <p style="margin-top: 10px;"><strong>Impact:</strong> Data theft, authentication bypass, database compromise</p>
+                
+                <div class="recommendation">
+                    <h4>✓ Prevention:</h4>
+                    <ul>
+                        <li>Use parameterized queries</li>
+                        <li>Implement input validation</li>
+                        <li>Use ORM frameworks</li>
+                        <li>Apply least privilege principle</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="vulnerability-card">
+                <div class="vuln-header">
+                    <h3 class="vuln-title">2. Cross-Site Scripting (XSS)</h3>
+                    <span class="severity severity-high">HIGH</span>
+                </div>
+                <p><strong>Description:</strong> Malicious scripts injected into web pages.</p>
+                <p style="margin-top: 10px;"><strong>Impact:</strong> Session hijacking, credential theft, defacement</p>
+                
+                <div class="recommendation">
+                    <h4>✓ Prevention:</h4>
+                    <ul>
+                        <li>Encode all user input</li>
+                        <li>Implement Content Security Policy</li>
+                        <li>Use HTTPOnly cookies</li>
+                        <li>Validate all inputs</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="vulnerability-card">
+                <div class="vuln-header">
+                    <h3 class="vuln-title">3. Broken Authentication</h3>
+                    <span class="severity severity-critical">CRITICAL</span>
+                </div>
+                <p><strong>Description:</strong> Weak authentication allows unauthorized access.</p>
+                
+                <div class="recommendation">
+                    <h4>✓ Prevention:</h4>
+                    <ul>
+                        <li>Implement multi-factor authentication</li>
+                        <li>Use strong password policies</li>
+                        <li>Hash passwords with bcrypt/Argon2</li>
+                        <li>Implement account lockout</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="vulnerability-card">
+                <div class="vuln-header">
+                    <h3 class="vuln-title">4. Sensitive Data Exposure</h3>
+                    <span class="severity severity-high">HIGH</span>
+                </div>
+                <p><strong>Description:</strong> Inadequate protection of sensitive information.</p>
+                
+                <div class="recommendation">
+                    <h4>✓ Prevention:</h4>
+                    <ul>
+                        <li>Encrypt data at rest and in transit</li>
+                        <li>Use strong encryption (AES-256)</li>
+                        <li>Implement proper key management</li>
+                        <li>Don't store unnecessary sensitive data</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="vulnerability-card">
+                <div class="vuln-header">
+                    <h3 class="vuln-title">5. Broken Access Control</h3>
+                    <span class="severity severity-high">HIGH</span>
+                </div>
+                <p><strong>Description:</strong> Users access unauthorized resources.</p>
+                
+                <div class="recommendation">
+                    <h4>✓ Prevention:</h4>
+                    <ul>
+                        <li>Check authorization on every request</li>
+                        <li>Use role-based access control</li>
+                        <li>Deny access by default</li>
+                        <li>Validate permissions server-side</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- PYTHON EXAMPLES -->
+        <div id="python" class="content">
+            <h2 class="section-title">Python Security Examples</h2>
+
+            <div class="vulnerability-card">
+                <h3>SQL Injection Prevention</h3>
+                
+                <span class="code-label label-vulnerable">❌ Vulnerable Code</span>
+                <div class="code-block code-vulnerable">
+# UNSAFE: String concatenation
+username = request.POST['username']
+password = request.POST['password']
+
+query = "SELECT * FROM users WHERE username='" + username + "' AND password='" + password + "'"
+cursor.execute(query)
+
+# Attack: username = "admin'--"
+                </div>
+
+                <span class="code-label label-secure">✓ Secure Code</span>
+                <div class="code-block code-secure">
+# SAFE: Parameterized queries
+username = request.POST['username']
+password = request.POST['password']
+
+query = "SELECT * FROM users WHERE username=%s AND password=%s"
+cursor.execute(query, (username, password))
+
+# Even better with ORM
+user = User.objects.get(username=username)
+                </div>
+            </div>
+
+            <div class="vulnerability-card">
+                <h3>Command Injection Prevention</h3>
+                
+                <span class="code-label label-vulnerable">❌ Vulnerable Code</span>
+                <div class="code-block code-vulnerable">
+import os
+
+# UNSAFE: Direct user input
+filename = request.GET['file']
+os.system(f"cat {filename}")
+
+# Attack: file = "test.txt; rm -rf /"
+                </div>
+
+                <span class="code-label label-secure">✓ Secure Code</span>
+                <div class="code-block code-secure">
+import subprocess
+
+# SAFE: Use subprocess with list
+filename = request.GET['file']
+
+# Validate filename
+if not filename.replace('.', '').replace('_', '').isalnum():
+    raise ValueError("Invalid filename")
+
+result = subprocess.run(['cat', filename], capture_output=True)
+                </div>
+            </div>
+
+            <div class="vulnerability-card">
+                <h3>Password Storage</h3>
+                
+                <span class="code-label label-vulnerable">❌ Vulnerable Code</span>
+                <div class="code-block code-vulnerable">
+import hashlib
+
+# UNSAFE: MD5 (fast, no salt)
+password = request.POST['password']
+hashed = hashlib.md5(password.encode()).hexdigest()
+                </div>
+
+                <span class="code-label label-secure">✓ Secure Code</span>
+                <div class="code-block code-secure">
+import bcrypt
+
+# SAFE: bcrypt with automatic salting
+password = request.POST['password']
+hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt())
+
+# Verification
+if bcrypt.checkpw(password.encode(), stored_hash):
+    print("Correct password")
+                </div>
+            </div>
+        </div>
+
+        <!-- JAVASCRIPT EXAMPLES -->
+        <div id="javascript" class="content">
+            <h2 class="section-title">JavaScript Security Examples</h2>
+
+            <div class="vulnerability-card">
+                <h3>XSS Prevention</h3>
+                
+                <span class="code-label label-vulnerable">❌ Vulnerable Code</span>
+                <div class="code-block code-vulnerable">
+// UNSAFE: Direct HTML injection
+const username = getUserInput();
+document.getElementById('greeting').innerHTML = "Hello " + username;
+
+// Attack: username = "&lt;img src=x onerror=alert('XSS')&gt;"
+                </div>
+
+                <span class="code-label label-secure">✓ Secure Code</span>
+                <div class="code-block code-secure">
+// SAFE: Use textContent
+const username = getUserInput();
+document.getElementById('greeting').textContent = "Hello " + username;
+
+// Or encode HTML
+function encodeHTML(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+                </div>
+            </div>
+
+            <div class="vulnerability-card">
+                <h3>Access Control</h3>
+                
+                <span class="code-label label-vulnerable">❌ Vulnerable Code</span>
+                <div class="code-block code-vulnerable">
+// UNSAFE: No authorization
+app.get('/api/user/:userId', (req, res) => {
+    const userId = req.params.userId;
+    const user = database.getUser(userId);
+    res.json(user);
+});
+                </div>
+
+                <span class="code-label label-secure">✓ Secure Code</span>
+                <div class="code-block code-secure">
+// SAFE: Check authorization
+app.get('/api/user/:userId', auth, (req, res) => {
+    const requestedId = req.params.userId;
+    const currentId = req.user.id;
+    
+    if (requestedId !== currentId && !req.user.isAdmin) {
+        return res.status(403).json({error: 'Forbidden'});
+    }
+    
+    const user = database.getUser(requestedId);
+    res.json(user);
+});
+                </div>
+            </div>
+        </div>
+
+        <!-- TOOLS -->
+        <div id="tools" class="content">
+            <h2 class="section-title">Security Analysis Tools</h2>
+
+            <div class="tool-card">
+                <h3>🐍 Python Tools</h3>
+                <p><strong>Bandit:</strong> Finds common security issues</p>
+                <p style="margin-top: 5px;"><code>pip install bandit && bandit -r myproject/</code></p>
+                <p style="margin-top: 10px;"><strong>Pylint:</strong> Code quality and security</p>
+                <p style="margin-top: 5px;"><code>pip install pylint && pylint myproject/</code></p>
+            </div>
+
+            <div class="tool-card">
+                <h3>📜 JavaScript Tools</h3>
+                <p><strong>ESLint Security Plugin:</strong> Security-focused linting</p>
+                <p style="margin-top: 5px;"><code>npm install eslint-plugin-security</code></p>
+                <p style="margin-top: 10px;"><strong>Snyk:</strong> Vulnerability scanning</p>
+                <p style="margin-top: 5px;"><code>npm install -g snyk && snyk test</code></p>
+            </div>
+
+            <div class="tool-card">
+                <h3>☕ Java Tools</h3>
+                <p><strong>FindBugs/SpotBugs:</strong> Static analysis</p>
+                <p><strong>OWASP Dependency Check:</strong> Library vulnerabilities</p>
+            </div>
+
+            <div class="tool-card">
+                <h3>🌐 General Tools</h3>
+                <p><strong>SonarQube:</strong> Multi-language analysis</p>
+                <p><strong>Checkmarx:</strong> Enterprise SAST solution</p>
+                <p><strong>Veracode:</strong> Cloud-based scanning</p>
+            </div>
+        </div>
+
+        <!-- CHECKLIST -->
+        <div id="checklist" class="content">
+            <h2 class="section-title">Security Review Checklist</h2>
+
+            <div style="background: #f8f9fa; padding: 25px; border-radius: 10px;">
+                <h3 style="margin-bottom: 15px;">Input Validation</h3>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check1">
+                    <label for="check1">All user inputs are validated</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check2">
+                    <label for="check2">Whitelist validation used where possible</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check3">
+                    <label for="check3">File uploads are restricted and validated</label>
+                </div>
+
+                <h3 style="margin: 25px 0 15px 0;">Authentication & Authorization</h3>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check4">
+                    <label for="check4">Multi-factor authentication implemented</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check5">
+                    <label for="check5">Passwords hashed with strong algorithm</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check6">
+                    <label for="check6">Session management is secure</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check7">
+                    <label for="check7">Authorization checked on every request</label>
+                </div>
+
+                <h3 style="margin: 25px 0 15px 0;">Data Protection</h3>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check8">
+                    <label for="check8">Sensitive data encrypted in transit (TLS)</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check9">
+                    <label for="check9">Sensitive data encrypted at rest</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check10">
+                    <label for="check10">No sensitive data in logs</label>
+                </div>
+
+                <h3 style="margin: 25px 0 15px 0;">Code Quality</h3>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check11">
+                    <label for="check11">Error handling doesn't leak information</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check12">
+                    <label for="check12">Dependencies are up to date</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check13">
+                    <label for="check13">Security headers implemented</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- DEMO -->
+        <div id="demo" class="content">
+            <h2 class="section-title">Interactive SQL Injection Demo</h2>
+
+            <div class="vulnerability-card">
+                <h3>Test SQL Injection Detection</h3>
+                <p style="margin: 15px 0;">Try entering different usernames to see if they're vulnerable to SQL injection:</p>
+                
+                <input type="text" id="demoUsername" class="demo-input" placeholder="Enter username (try: admin'--)" value="">
+                <input type="password" id="demoPassword" class="demo-input" placeholder="Enter password" value="password">
+                
+                <button class="demo-button" onclick="testSQLInjection()">Test for SQL Injection</button>
+                <button class="demo-button" onclick="clearDemo()">Clear</button>
+
+                <div id="demoResult" class="demo-result"></div>
+            </div>
+
+            <div class="vulnerability-card">
+                <h3>Common SQL Injection Payloads</h3>
+                <ul style="margin-left: 25px; line-height: 1.8;">
+                    <li><code>admin'--</code> - Comment out rest of query</li>
+                    <li><code>' OR '1'='1</code> - Always true condition</li>
+                    <li><code>' OR 1=1--</code> - Bypass authentication</li>
+                    <li><code>'; DROP TABLE users--</code> - Destructive attack</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabId, element) {
+            // Hide all content
+            const contents = document.querySelectorAll('.content');
+            contents.forEach(c => c.classList.remove('active'));
+            
+            // Remove active from all tabs
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(t => t.classList.remove('active'));
+            
+            // Show selected content
+            document.getElementById(tabId).classList.add('active');
+            
+            // Mark tab as active
+            if (element) {
+                element.classList.add('active');
+            }
+        }
+
+        function testSQLInjection() {
+            const username = document.getElementById('demoUsername').value;
+            const password = document.getElementById('demoPassword').value;
+            const resultDiv = document.getElementById('demoResult');
+            
+            if (!username) {
+                alert('Please enter a username');
+                return;
+            }
+
+            // Check for SQL injection patterns
+            const sqlPatterns = [
+                "'", '"', '--', '/*', '*/', 'OR', '1=1', 'DROP', 'DELETE', 
+                'INSERT', 'UPDATE', 'SELECT', 'UNION', 'xp_'
+            ];
+            
+            const isVulnerable = sqlPatterns.some(pattern => 
+                username.toUpperCase().includes(pattern.toUpperCase())
+            );
+
+            resultDiv.classList.remove('result-vulnerable', 'result-secure');
+            resultDiv.classList.add('show');
+            
+            if (isVulnerable) {
+                resultDiv.className = 'demo-result show result-vulnerable';
+                resultDiv.innerHTML = `
+                    <h3>⚠️ SQL INJECTION DETECTED!</h3>
+                    <p style="margin-top: 10px;"><strong>Vulnerable query would be:</strong></p>
+                    <code style="display: block; margin: 10px 0; padding: 10px; background: white; border-radius: 5px;">
+                        SELECT * FROM users WHERE username='${username}' AND password='${password}'
+                    </code>
+                    <p style="margin-top: 10px;"><strong>Why it's dangerous:</strong> The attacker can manipulate the SQL query logic to bypass authentication or access unauthorized data.</p>
+                    <p style="margin-top: 10px;"><strong>Fix:</strong> Use parameterized queries instead of string concatenation.</p>
+                `;
+            } else {
+                resultDiv.className = 'demo-result show result-secure';
+                resultDiv.innerHTML = `
+                    <h3>✅ NO SQL INJECTION DETECTED</h3>
+                    <p style="margin-top: 10px;">The input appears safe, but you should still:</p>
+                    <ul style="margin: 10px 0 0 25px;">
+                        <li>Use parameterized queries</li>
+                        <li>Validate all inputs</li>
+                        <li>Apply least privilege principle</li>
+                    </ul>
+                `;
+            }
+        }
+
+        function clearDemo() {
+            document.getElementById('demoUsername').value = '';
+            document.getElementById('demoPassword').value = '';
+            document.getElementById('demoResult').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
